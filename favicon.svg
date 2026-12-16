@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="fur" x1="8" y1="6" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff2ea6"/>
+      <stop offset=".55" stop-color="#b13bff"/>
+      <stop offset="1" stop-color="#4f7dff"/>
+    </linearGradient>
+  </defs>
+  <path d="M13 31 11 9l18 10z" fill="url(#fur)"/>
+  <path d="M51 31 53 9 35 19z" fill="url(#fur)"/>
+  <circle cx="32" cy="37" r="19.5" fill="url(#fur)"/>
+  <circle cx="25" cy="34.5" r="2.7" fill="#0d0926"/>
+  <circle cx="39" cy="34.5" r="2.7" fill="#0d0926"/>
+  <path d="M32 41.5l-2.7-2h5.4z" fill="#0d0926"/>
+  <path d="M32 41.5v2.7M32 44.2c-1.2 2-3.4 2-4.6.6M32 44.2c1.2 2 3.4 2 4.6.6" fill="none" stroke="#0d0926" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

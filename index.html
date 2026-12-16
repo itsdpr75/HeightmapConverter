@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heightmap Converter · Gaea / Gaea 2</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="aurora a1"></div>
+<div class="aurora a2"></div>
+<div class="grain"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 19L9 8l3.2 5.4L15 9l6 10H3z" fill="#fff" fill-opacity=".95"/><path d="M9 8l1.6 2.7L9 13l-1.8-2.4L9 8z" fill="#fff" fill-opacity=".55"/></svg>
+    </div>
+    <div class="brand-txt">
+      <span class="brand-name">Heightmap Converter</span>
+      <span class="brand-sub">Conversor de heightmaps · Gaea / Gaea 2</span>
+    </div>
+  </div>
+  <div class="top-status">
+    <span class="badge" id="badgeWorker"><span class="dot"></span><span class="btxt">Worker…</span></span>
+    <span class="badge" id="badgeGpu"><span class="dot"></span><span class="btxt">GPU…</span></span>
+  </div>
+  <button class="btn btn-ghost" id="btnGuide"><i class="ph ph-book-open"></i><span class="btn-txt">Guía de formatos</span></button>
+</header>
+
+<main>
+  <section class="dropzone" id="dropHero" tabindex="0" role="button" aria-label="Zona de carga: arrastra un heightmap o pulsa para seleccionar">
+    <svg class="dz-border" preserveAspectRatio="none"><defs><linearGradient id="dzGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2ea6"/><stop offset=".5" stop-color="#b13bff"/><stop offset="1" stop-color="#4f7dff"/></linearGradient></defs><rect x="1" y="1" width="100%" height="100%" rx="20" pathLength="210"/></svg>
+    <svg class="dz-contours" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c4b5fd" stroke-width="1.2">
+      <path d="M0 230 Q150 180 300 215 T600 200 T800 220"/>
+      <path d="M0 250 Q180 205 340 235 T640 222 T800 245"/>
+      <path d="M0 270 Q200 235 380 258 T700 248 T800 268"/>
+      <path d="M0 200 Q120 150 260 185 T560 170 T800 195"/>
+      <path d="M0 170 Q140 120 300 155 T620 140 T800 165"/>
+      <path d="M0 140 Q160 95 330 125 T660 112 T800 135"/>
+    </svg>
+    <div class="dz-inner">
+      <span class="demo-ribbon hidden" id="demoRibbon"><i class="ph ph-magic-wand"></i> Vista previa con terreno de demostración — carga tu archivo para reemplazarlo</span>
+      <div class="dz-icon"><i class="ph ph-mountains"></i></div>
+      <h1 class="dz-title">Convierte tus heightmaps <em>sin salir del navegador</em></h1>
+      <p class="dz-sub">Arrastra y suelta un archivo aquí, o selecciónalo. Decodificación y conversión 100&nbsp;% locales mediante Web Workers, con previsualización 3D WebGPU.</p>
+      <div class="dz-actions">
+        <button class="btn btn-primary btn-lg" id="btnPick"><i class="ph ph-upload-simple"></i> Seleccionar archivo</button>
+        <button class="btn btn-lg" id="btnDemo"><i class="ph ph-magic-wand"></i> Generar terreno demo</button>
+      </div>
+      <div class="dz-chips">
+        <span class="chip">.raw</span><span class="chip">.r16</span><span class="chip">.r32</span><span class="chip">.graw</span><span class="chip">.pfm</span><span class="chip">.png 16-bit</span><span class="chip">.hdr</span><span class="chip">.exr</span>
+      </div>
+      <span class="dz-note"><i class="ph ph-shield-check"></i> Tus archivos nunca se suben a ningún servidor · Ctrl+O para abrir</span>
+    </div>
+    <input type="file" id="fileInput" class="hidden" accept=".raw,.r16,.r32,.graw,.pfm,.png,.tif,.tiff,.exr,.hdr,.jpg,.jpeg,.webp,.bmp,.gif">
+  </section>
+
+  <section class="filebar hidden" id="fileBar">
+    <div class="fb-ic"><i class="ph ph-file-arrow-down"></i></div>
+    <div class="fb-info">
+      <div class="fb-name" id="fbName">archivo</div>
+      <div class="fb-meta"><span id="fbKind">.raw</span><span id="fbSize">—</span><span id="fbDims">—</span></div>
+    </div>
+    <div class="fb-actions">
+      <button class="btn" id="btnReplace"><i class="ph ph-upload-simple"></i> Reemplazar</button>
+      <button class="icon-btn" id="btnRemove" title="Quitar archivo"><i class="ph ph-x"></i></button>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <aside class="col-left">
+      <section class="card" id="inputCard">
+        <div class="card-head">
+          <div class="card-ic"><i class="ph ph-sliders-horizontal"></i></div>
+          <span class="card-title">Entrada</span>
+          <span class="spacer"></span>
+          <span class="mini-badge" id="srcBadge">—</span>
+        </div>
+        <div class="card-body">
+          <div class="empty-msg" id="inputEmpty"><i class="ph ph-upload-simple"></i>Carga un heightmap para configurar los parámetros de entrada, o genera el terreno de demostración.</div>
+          <div id="inputBody" class="hidden">
+            <div class="err-box hidden" id="inputError"></div>
+            <div class="note-box hidden" id="unsupportedNote"><strong>Formato no decodificable en el navegador.</strong> TIFF requiere un paso previo: exporta desde Gaea como <code>.r32</code>, <code>.r16</code>, <code>.pfm</code>, <code>.exr</code> o PNG de 16 bits y vuelve a cargarlo. Consulta la guía de formatos.</div>
+            <div class="info-box hidden" id="demoInfo"><i class="ph ph-magic-wand"></i> Terreno procedural de demostración (1024×1024, Float32). Todos los controles de conversión y previsualización están activos. <button class="btn btn-ghost" id="btnDemo2" style="margin-top:9px;padding:7px 13px;font-size:12px"><i class="ph ph-arrows-clockwise"></i> Regenerar demo</button></div>
+            <div id="paramGroups">
+              <div id="rawGroup" class="hidden">
+                <div class="field">
+                  <label class="switch"><input type="checkbox" id="sqCheck" checked><span class="track"></span><span class="sw-label">Resolución cuadrada<span class="sw-sub">lado = √(bytes ÷ bytes/píxel)</span></span></label>
+                </div>
+                <div class="field row2">
+                  <div><div class="label">Ancho</div><input type="number" class="input" id="inW" min="1" max="16384" value="1024"></div>
+                  <div><div class="label">Alto</div><input type="number" class="input" id="inH" min="1" max="16384" value="1024"></div>
+                </div>
+                <div class="preset-row" id="presetRow">
+                  <button type="button" class="chip chip-btn" data-size="512">512²</button>
+                  <button type="button" class="chip chip-btn" data-size="1024">1024²</button>
+                  <button type="button" class="chip chip-btn" data-size="2048">2048²</button>
+                  <button type="button" class="chip chip-btn" data-size="4096">4096²</button>
+                </div>
+                <div class="field row2" style="margin-top:14px">
+                  <div><div class="label">Profundidad</div>
+                    <select class="input" id="bitDepth"><option value="8">8 bits · uint8</option><option value="16" selected>16 bits · uint16</option><option value="32">32 bits · float</option></select>
+                  </div>
+                  <div><div class="label">Endianness</div>
+                    <select class="input" id="endian"><option value="le" selected>Little-endian</option><option value="be">Big-endian</option></select>
+                  </div>
+                </div>
+                <div class="hint" id="rawHint">—</div>
+                <div class="suggest-row" id="suggestRow"></div>
+                <div class="info-box" style="margin-top:12px"><i class="ph ph-info"></i> Un RAW <strong>no tiene cabecera</strong>: sin ancho×alto, bit depth y endianness correctos es ilegible. Por defecto little-endian (convención Gaea/Unreal).</div>
+              </div>
+              <div id="imgGroup" class="hidden">
+                <div class="field">
+                  <div class="label">Canal de extracción <i class="ph ph-question hint-i" title="Los heightmaps son datos lineales: nunca se aplica corrección de gamma sRGB."></i></div>
+                  <select class="input" id="channelSel">
+                    <option value="lum" selected>Luminancia (0.2126R + 0.7152G + 0.0722B)</option>
+                    <option value="r">Canal R</option><option value="g">Canal G</option><option value="b">Canal B</option>
+                    <option value="avg">Promedio (R+G+B)/3</option>
+                  </select>
+                </div>
+                <div class="field hidden" id="exrChanRow">
+                  <div class="label">Canal de altura (EXR)</div>
+                  <select class="input" id="exrChan"></select>
+                  <div class="hint">Este EXR no trae un canal Y ni R/G/B: elige qué canal interpretar como altura.</div>
+                </div>
+              </div>
+              <div class="field" style="margin-top:14px">
+                <div class="label">Interpretación del rango</div>
+                <select class="input" id="rangeMode">
+                  <option value="raw" selected>Escala original (sin remapeo)</option>
+                  <option value="autolevel">Autolevel · [mín, máx] → [0, 1]</option>
+                  <option value="clamp">Clamp · recortar a [0, 1]</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="switch"><input type="checkbox" id="invertCheck"><span class="track"></span><span class="sw-label">Invertir alturas<span class="sw-sub">1 − valor (tras clamp a [0,1])</span></span></label>
+              </div>
+              <button class="btn btn-primary btn-block" id="btnApply" style="margin-top:6px"><i class="ph ph-arrows-clockwise"></i> Aplicar y decodificar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="outputCard">
+        <div class="card-head">
+          <div class="card-ic"><i class="ph ph-file-arrow-down"></i></div>
+          <span class="card-title">Conversión de salida</span>
+        </div>
+        <div class="card-body">
+          <div class="empty-msg" id="outputEmpty"><i class="ph ph-download-simple"></i>Decodifica un heightmap para habilitar la exportación.</div>
+          <div id="outputBody" class="hidden">
+            <div class="field">
+              <div class="label">Formato de destino</div>
+              <select class="input" id="outFormat">
+                <option value="r32" selected>RAW Float32 · .r32 (máxima fidelidad)</option>
+                <option value="graw">Gaea RAW · .graw (float32 nativo)</option>
+                <option value="r16">RAW UInt16 · .r16 / .raw</option>
+                <option value="pfm">PFM · .pfm (float con cabecera)</option>
+                <option value="png16">PNG 16-bit gris (recomendado)</option>
+                <option value="png8">PNG 8-bit gris (solo previews)</option>
+                <option value="exr">EXR · .exr (float32 RGBA, ZIP)</option>
+              </select>
+            </div>
+            <div class="field hidden" id="r16ExtRow">
+              <div class="label">Extensión</div>
+              <select class="input" id="r16Ext"><option value="r16" selected>.r16</option><option value="raw">.raw</option></select>
+            </div>
+            <div class="field hidden" id="outEndianRow">
+              <div class="label" id="outEndianLabel">Endianness</div>
+              <select class="input" id="outEndian"><option value="le" selected>Little-endian</option><option value="be">Big-endian</option></select>
+            </div>
+            <div class="field hidden" id="pfmScaleRow">
+              <div class="label">Factor de escala PFM</div>
+              <input type="number" class="input" id="pfmScale" value="1" step="0.1" min="0.0001">
+            </div>
+            <div class="field">
+              <label class="switch"><input type="checkbox" id="outAutolevel" checked><span class="track"></span><span class="sw-label">Autolevel antes de exportar<span class="sw-sub">aprovecha todo el rango 0–65535 (recomendado por Gaea)</span></span></label>
+            </div>
+            <div class="field">
+              <label class="switch"><input type="checkbox" id="outClamp" checked><span class="track"></span><span class="sw-label">Clamp a [0, 1]</span></label>
+            </div>
+            <div class="note-box hidden" id="outWarn"><i class="ph ph-warning"></i> PNG de 8 bits produce <strong>banding</strong> en terreno real. Úsalo solo para previews o masks; para producción elige PNG 16-bit, R16 o R32.</div>
+            <div class="field">
+              <div class="label">Nombre de archivo</div>
+              <input type="text" class="input" id="outName" value="heightmap.r32" spellcheck="false">
+            </div>
+            <div class="hint" style="margin-bottom:12px">Tamaño estimado: <span id="sizeEst" style="color:var(--lilac)">—</span></div>
+            <button class="btn btn-primary btn-block btn-lg" id="btnConvert"><i class="btn-ic ph ph-download-simple"></i><span class="btn-label">Convertir y descargar</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="historyCard">
+        <div class="card-head">
+          <div class="card-ic"><i class="ph ph-clock-counter-clockwise"></i></div>
+          <span class="card-title">Registro de conversiones</span>
+          <span class="spacer"></span>
+          <button class="icon-btn hidden" id="btnClearHist" title="Vaciar registro"><i class="ph ph-trash"></i></button>
+        </div>
+        <div class="card-body">
+          <div class="empty-msg" id="histEmpty" style="padding:16px 10px"><i class="ph ph-clock-counter-clockwise"></i>Aún no hay conversiones en esta sesión.</div>
+          <ul class="hist-list" id="historyList"></ul>
+        </div>
+      </section>
+    </aside>
+
+    <div class="col-right">
+      <section class="card" id="preview2dCard">
+        <div class="card-head">
+          <div class="card-ic"><i class="ph ph-image"></i></div>
+          <span class="card-title">Preview 2D</span>
+          <span class="spacer"></span>
+          <div class="seg"><button id="modeGray">Grises</button><button id="modeHeat" class="active">Heatmap</button></div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:11px;flex-wrap:wrap">
+            <span class="probe-chip" id="probeChip">Pasa el cursor para sondear</span>
+          </div>
+          <div class="wrap2d" id="wrap2d">
+            <canvas id="cv2d"></canvas>
+            <div class="overlay" id="ov2d"><div class="overlay-msg" id="ov2dMsg"><i class="ph ph-mountains"></i> Carga un heightmap o genera la demo.</div></div>
+          </div>
+          <div class="hist-wrap">
+            <canvas id="histCv"></canvas>
+            <div class="hist-labels"><span id="histMin">—</span><span>distribución de alturas (escala log)</span><span id="histMax">—</span></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat"><div class="stat-k">Resolución</div><div class="stat-v" id="stRes">—</div></div>
+            <div class="stat"><div class="stat-k">Rango</div><div class="stat-v" id="stRange">—</div></div>
+            <div class="stat"><div class="stat-k">Media</div><div class="stat-v" id="stMean">—</div></div>
+            <div class="stat"><div class="stat-k">Precisión</div><div class="stat-v" id="stPrec">—</div></div>
+            <div class="stat"><div class="stat-k">Píxeles</div><div class="stat-v" id="stPixels">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="preview3dCard">
+        <div class="card-head">
+          <div class="card-ic"><i class="ph ph-cube"></i></div>
+          <span class="card-title">Preview 3D del terreno</span>
+          <span class="mini-badge" id="badge3d">…</span>
+          <span class="spacer"></span>
+          <button class="icon-btn" id="btnCollapse" aria-expanded="true" title="Colapsar / expandir"><i class="ph ph-caret-up"></i></button>
+        </div>
+        <div class="body3d" id="body3d">
+          <div class="wrap3d" id="wrap3d">
+            <div class="overlay" id="ov3d"><div class="overlay-msg" id="ov3dMsg"><i class="ph ph-spinner-gap spin"></i> Cargando Three.js…</div></div>
+          </div>
+          <div class="ctrl3d">
+            <div class="field"><div class="label">Resolución de malla</div>
+              <select class="input" id="meshRes"><option value="64">64 × 64</option><option value="128">128 × 128</option><option value="256" selected>256 × 256</option><option value="512">512 × 512</option></select>
+            </div>
+            <div class="field"><div class="label">Escala vertical</div>
+              <div class="slider-row"><input type="range" id="hScale" min="0" max="1.2" step="0.01" value="0.45"><span class="slider-val" id="hScaleVal">0.45×</span></div>
+            </div>
+            <div class="field"><div class="label">Velocidad de giro</div>
+              <div class="slider-row"><input type="range" id="rotSpeed" min="0" max="3" step="0.1" value="0.6"><span class="slider-val" id="rotSpeedVal">0.6</span></div>
+            </div>
+            <div class="field"><div class="label">Ángulo de luz</div>
+              <div class="slider-row"><input type="range" id="lightAng" min="0" max="360" step="1" value="40"><span class="slider-val" id="lightAngVal">40°</span></div>
+            </div>
+            <div class="field"><div class="label">Intensidad de luz</div>
+              <div class="slider-row"><input type="range" id="lightInt" min="0.2" max="2.5" step="0.05" value="1"><span class="slider-val" id="lightIntVal">1.00×</span></div>
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end"><button class="btn btn-block" id="btnResetCam"><i class="ph ph-frame-corners"></i> Reencuadrar cámara</button></div>
+            <div class="toggles3d">
+              <label class="switch"><input type="checkbox" id="tgRotate" checked><span class="track"></span><span class="sw-label">Rotación auto</span></label>
+              <label class="switch"><input type="checkbox" id="tgHeat" checked><span class="track"></span><span class="sw-label">Color heatmap</span></label>
+              <label class="switch"><input type="checkbox" id="tgWire"><span class="track"></span><span class="sw-label">Wireframe</span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="statusbar">
+  <span class="priv"><i class="ph ph-shield-check"></i> Procesamiento 100 % local · tus archivos nunca salen del navegador</span>
+  <div class="right"><span id="ftWorker">CPU: —</span><span id="ftGpu">GPU: —</span><span id="ftMem">Buffer: —</span><span>Heightmap Converter v1.0</span></div>
+</footer>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="drag-overlay hidden" id="dragOverlay"><div class="dz-box"><i class="ph ph-upload-simple"></i><span>Suelta tu heightmap en cualquier lugar</span></div></div>
+
+<div class="modal hidden" id="guideModal" role="dialog" aria-modal="true" aria-label="Guía de formatos">
+  <div class="modal-panel">
+    <div class="modal-head"><div class="card-ic"><i class="ph ph-book-open"></i></div><h2>Guía de formatos · Gaea / Gaea 2</h2><span class="spacer" style="margin-left:auto"></span><button class="icon-btn" id="btnCloseGuide" title="Cerrar"><i class="ph ph-x"></i></button></div>
+    <div class="modal-body">
+      <h3><i class="ph ph-table"></i> Matriz de formatos</h3>
+      <table class="fmt-table">
+        <thead><tr><th>Formato</th><th>Ext.</th><th>Datos</th><th>Rango</th><th>Cabecera</th><th>Entrada</th><th>Salida</th></tr></thead>
+        <tbody>
+          <tr><td>RAW Float32</td><td class="mono">.r32</td><td>float32 LE</td><td>0–1</td><td>No</td><td class="ok">✓ directa</td><td class="ok">✓</td></tr>
+          <tr><td>RAW UShort16</td><td class="mono">.raw / .r16</td><td>uint16</td><td>0–65535</td><td>No</td><td class="ok">✓ directa</td><td class="ok">✓</td></tr>
+          <tr><td>Gaea RAW</td><td class="mono">.graw</td><td>float32</td><td>0–1</td><td>No</td><td class="ok">✓ directa</td><td class="ok">✓</td></tr>
+          <tr><td>PFM</td><td class="mono">.pfm</td><td>float32</td><td>variable</td><td>Sí (ASCII)</td><td class="ok">✓ directa</td><td class="ok">✓</td></tr>
+          <tr><td>PNG</td><td class="mono">.png</td><td>uint8 / uint16</td><td>0–255 / 65535</td><td>Sí</td><td class="ok">✓ 8/16 bits</td><td class="ok">✓ 8/16 bits</td></tr>
+          <tr><td>HDR</td><td class="mono">.hdr</td><td>RGBE float</td><td>HDR</td><td>Sí</td><td class="ok">✓ directa</td><td>—</td></tr>
+          <tr><td>EXR</td><td class="mono">.exr</td><td>float16/32</td><td>alta precisión</td><td>Sí</td><td class="ok">✓ three.js</td><td class="ok">✓ RGBA float</td></tr>
+          <tr><td>TIFF</td><td class="mono">.tif / .tiff</td><td>u8/u16/f32</td><td>según depth</td><td>Sí</td><td class="warn">⚠ previa</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <h3><i class="ph ph-warning"></i> Regla de oro para RAW</h3>
+      <p>Un archivo RAW <strong>no contiene cabecera</strong>: ni resolución, ni bit depth, ni endianness. Debes indicar <code>ancho × alto</code>, <code>8/16/32 bits</code> y <code>little/big-endian</code>, o marcar «cuadrada» para deducir <code>lado = √(bytes ÷ bytes/píxel)</code>. Sin estos metadatos un RAW es ilegible de forma fiable. Por defecto se usa <strong>little-endian</strong> (convención Gaea / Unreal).</p>
+      <h3><i class="ph ph-arrows-left-right"></i> Pipeline de conversión</h3>
+      <p>Decodificación → <code>Float32Array</code> lineal normalizado a <code>[0,1]</code> → codificación. El remapeo <strong>autolevel</strong> lleva <code>[mín, máx]</code> observado a <code>[0,1]</code>; Gaea recomienda aplicarlo antes de exportar RAW para aprovechar todo el rango 0–65535. R32 → R16 multiplica por 65535 y <strong>redondea</strong> (no trunca).</p>
+      <h3><i class="ph ph-eye"></i> Linealidad (dato, no color)</h3>
+      <p>Todos los heightmaps se tratan como <strong>datos lineales</strong>: nunca se aplica la curva sRGB ni tone mapping. El PNG se decodifica con un lector propio que preserva los 16 bits reales (las APIs de canvas del navegador los degradan a 8). Si una imagen de entrada tiene perfil sRGB, el navegador puede aplicar su gestión de color en la ruta de rescate de 8 bits; se documenta como limitación.</p>
+      <h3><i class="ph ph-file-code"></i> Notas de PFM y PNG</h3>
+      <p>PFM: cabecera <code>PF</code> (RGB) o <code>Pf</code> (gris, 1 canal) + dimensiones + escala. El <strong>signo</strong> de la escala indica endianness (negativo = little). El raster se almacena de <strong>abajo hacia arriba</strong>. Esta herramienta escribe <code>Pf</code> por ser un solo canal. PNG: las muestras de 16 bits se escriben <strong>big-endian</strong> según la spec PNG, sin chunks gAMA/sRGB.</p>
+      <h3><i class="ph ph-warning-circle"></i> EXR / TIFF</h3>
+      <p>EXR se decodifica con Three.js (NONE, RLE, ZIP, PIZ, B44, DWA…) más un adaptador de canales: si el archivo no trae un canal <code>Y</code> ni <code>R/G/B</code>, se puede elegir qué canal interpretar como altura. La exportación EXR escribe RGBA float32 con compresión ZIP. TIFF sigue sin decodificador nativo fiable: expórtalo antes desde Gaea como <code>.r32</code>, <code>.r16</code>, <code>.pfm</code>, <code>.exr</code> o PNG de 16 bits.</p>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+
+<script src="js/codecs.js"></script>
+<script src="js/exr-adapter.js"></script>
+<script src="js/worker.js"></script>
+<script src="js/preview2d.js"></script>
+<script src="js/view3d.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
